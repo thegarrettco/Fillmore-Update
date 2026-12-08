@@ -1411,8 +1411,8 @@ const PROJECT = {
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=38.876249,-104.844971",
   // The site pin: 1300 W Fillmore St
   site: { lat: 38.876249, lng: -104.844971 },
-  // Reports post on the third Friday of every month. The menu lists every
-  // third Friday from this month up to today, newest first.
+  // Reports post on the weekday closest to the 20th of every month (a Saturday 20th
+  // moves to Friday the 19th, a Sunday 20th to Monday the 21st).
   firstReport: "2026-10",
   // Same Worker as the EG Executive Dashboard. The newest photo group's latest
   // flight is used for the cover and the site photos.
@@ -1454,7 +1454,7 @@ const PROJECT = {
    ============================================================ */
 const REPORTS = {
   "2026-10-16": {
-    // Issued Oct 20, 2026 (the PDF report); filed under that month's third Friday
+    // Issued Oct 20, 2026 (the PDF report)
     issued: "2026-10-20",
     period: "September 2026",
     month: 22,
@@ -1623,7 +1623,7 @@ const issuedOf = iso => { const R = typeof REPORTS !== "undefined" && REPORTS[is
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const fmtLong  = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 const fmtMonth = d => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-/* Reports are named for the month they cover: the Dec 18 report is the November 2026 update */
+/* Reports are named for the month they cover: the Dec 21 report is the November 2026 update */
 const coversOf = iso => (REPORTS[iso] && REPORTS[iso].period) || fmtMonth(new Date(parseISO(iso).getFullYear(), parseISO(iso).getMonth() - 1, 1));
 const fmtShort = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
@@ -1636,13 +1636,13 @@ const miles = (a, b) => {
 };
 
 /* ============================================================
-   REPORT CALENDAR: a report on the third Friday of every month
+   REPORT CALENDAR: a report on the weekday closest to the 20th of every month
    ============================================================ */
-function thirdFriday(y, m){
-  const first = new Date(y, m, 1).getDay();
-  return new Date(y, m, 1 + ((5 - first + 7) % 7) + 14);
+function issueDay(y, m){
+  const w = new Date(y, m, 20).getDay();
+  return new Date(y, m, w === 6 ? 19 : w === 0 ? 21 : 20);
 }
-/* The menu lists the web reports, from the first one (the Dec 18, 2026 issue) on, newest first. Until that
+/* The menu lists the web reports, from the first one (the December 2026 issue) on, newest first. Until that
    first one is live, it lists just the report on screen. Months stack from here as each report is approved. */
 const WEB_FIRST = "2026-12-18";
 function periods(){
@@ -1707,10 +1707,10 @@ function nextReportDate(){
   const now = today();
   for (let y = now.getFullYear(), m = now.getMonth(), k = 0; k < 3; k++, m++) {
     if (m > 11) { m = 0; y++; }
-    const d = thirdFriday(y, m);
+    const d = issueDay(y, m);
     if (d > now || (+d === +now && !REPORTS[isoOf(d)])) return d;
   }
-  return thirdFriday(now.getFullYear(), now.getMonth() + 1);
+  return issueDay(now.getFullYear(), now.getMonth() + 1);
 }
 const STATE = { iso: LATEST };
 try {
@@ -2321,7 +2321,7 @@ function nav(){
           <span class="rp__lbl"><small>${({ draft: "Draft report", scheduled: "Scheduled report", live: REVIEW ? "Live report" : "Latest report" })[statusOf(STATE.iso)] || "Report"}</small><b>${esc(coversOf(STATE.iso))}</b></span><i class="rp__caret" aria-hidden="true"></i>
         </button>
         <div class="rp__menu" id="rpMenu" role="menu" aria-label="Monthly reports">
-          <div class="rp__head"><b>Monthly reports</b><span>Issued the third Friday of each month. Pick a month to see that report’s numbers.</span></div>
+          <div class="rp__head"><b>Monthly reports</b><span>Issued each month on the weekday closest to the 20th. Pick a month to see that report’s numbers.</span></div>
           ${items}
         </div>
       </div>
@@ -2899,7 +2899,7 @@ function footer(R){
       <div class="footer__cta">
         <div class="kicker">${esc(PROJECT.name)}</div>
         <h2>Next report <span>${esc(fmtLong(next))}</span></h2>
-        <p>Reports post on the third Friday of each month. Use the report menu at the top of the page to move between months.</p>
+        <p>Reports post each month on the weekday closest to the 20th. Use the report menu at the top of the page to move between months.</p>
         ${R ? `<button type="button" class="btn btn--line footer__pdf" data-pdf>Download this report as a PDF</button>` : ""}
       </div>
       ${src.length ? `<div class="src"><h3>Sources</h3><ul>${src.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}
